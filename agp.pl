@@ -123,17 +123,116 @@ insertToList(Char, CurrChars, [Char | CurrChars]).
 
 checkIfExists(Char, [Node | _]):-
     Char == Node, !.
-checkIfExists(Char, [_ | RestList])
+checkIfExists(Char, [_ | RestList]):-
 
     checkIfExists(Char, RestList).
 
-getCharacters().
-getCharacters([Word | RestWords]):-
-    checkIfExists
+addWordChars([], X, X).
+addWordChars([Char | RestChars], UniqLetters, FinalList):-
+    insertToList(Char, UniqLetters, NewLetters),
+    addWordChars(RestChars, NewLetters, FinalList).
+
+getAllCharacters([], X, X).
+getAllCharacters([Word | RestWords], CharacterList, FinalList):-
+    addWordChars(Word, CharacterList, OurList),
+    getAllCharacters(RestWords, OurList, FinalList).
 
 
+wordDifferences([],_, 0, 0):- !.
+wordDifferences([_ | _] ,[], -1, -1).
+wordDifferences([Char1 | RestChars1], [Char2 | RestChars2], C1, C2):-
+    Char1 == Char2,
+    wordDifferences(RestChars1, RestChars2, C1, C2).
+wordDifferences([Char1 | RestChars1], [Char2 | RestChars2], C1, C2):-
+    Char1 \== Char2,
+    C1 = Char1,
+    C2 = Char2, !.
+
+getRules([], X, X).
+getRules([_], X, X).
+getRules([Word1, Word2 | RestWords], List, FinalList):-
+    wordDifferences(Word1, Word2, C1,C2),
+    C1 \== -1,
+    C1 \== 0,
+    insertToList([C1,C2], List, NewList),
+    getRules([Word2 | RestWords], NewList, FinalList).
+getRules([Word1, Word2 | RestWords], List, none):-
+    wordDifferences(Word1, Word2, C1,C2),
+    C1 == -1,
+    !.
+getRules([Word1, Word2 | RestWords], List, FinalList):-
+    wordDifferences(Word1, Word2, C1,C2),
+    C1 == 0,
+    getRules([Word2 | RestWords], List, FinalList).
 
 
+isBlocked(Char, [[_, B] | _]):-
+    Char == B,
+    !.
+isBlocked(Char, [_ | RestChars]):-
+    isBlocked(Char, RestChars).
 
 
+findFree([], _, []).
+findFree([Char | Rest], Rules, FreeLetters):-
+    isBlocked(Char, Rules),
+    findFree(Rest, Rules, FreeLetters).
+findFree([Char | Rest], Rules, [Char | RestFree]):-
+    \+ isBlocked(Char, Rules),
+    findFree(Rest, Rules, RestFree).
+
+removeChar(_, [], []).
+removeChar(X, [Char | Rest], NewLetters):-
+    Char == X,
+    removeChar(X, Rest, NewLetters).
+removeChar(X, [Char | Rest], [Char | RestNew]):-
+    Char \== X,
+    removeChar(X, Rest, RestNew).
+
+removeRules(_, [], []).
+removeRules(X, [[A, _] | Rest], NewRules):-
+    A == X,
+    removeRules(X, Rest, NewRules).
+removeRules(X, [[A, B] | Rest], [[A, B] | NewRest]):-
+    A \== X,
+    removeRules(X, Rest, NewRest).
+
+solve([], Rules, Alph, Flag, Result):-
+    Flag == many,
+    Result = many, !.
+solve([], Rules, Alph, Flag, Result):-
+    Flag == uniq,
+    Result = Alph, !.
+solve(Letters, Rules, Alph, Flag, Result):-
+    findFree(Letters, Rules, Free),
+    Free = [],
+    Result = none, !.
+solve(Letters, Rules, Alph, Flag, Result):-
+    findFree(Letters, Rules, Free),
+    Free = [X],
+    !,
+    removeChar(X, Letters, NewLetters),
+    removeRules(X, Rules, NewRules),
+    append(Alph, [X], NewAlph),
+    solve(NewLetters, NewRules, NewAlph, Flag, Result).
+solve(Letters, Rules, Alph, Flag, Result):-
+    findFree(Letters, Rules, Free),
+    Free = [X, _ | _],
+    !,
+    removeChar(X, Letters, NewLetters),
+    removeRules(X, Rules, NewRules),
+    append(Alph, [X], NewAlph),
+    solve(NewLetters, NewRules, NewAlph, many, Result).
+
+alphabet(L, M):-
+    getRules(L, [], Rules),
+    Rules == none,
+    M = none,
+    !.
+alphabet(L, M):-
+    getRules(L, [], Rules),
+    Rules \== none,
+    getAllCharacters(L, [], Letters),
+    solve(Letters, Rules, [], uniq, M),
+    !.
 
