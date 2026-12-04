@@ -236,3 +236,51 @@ alphabet(L, M):-
     solve(Letters, Rules, [], uniq, M),
     !.
 
+/* Ασκηση 5 */
+
+isSorted([]).
+isSorted([_]).
+isSorted([A, B | Rest]):-
+    A < B,
+    isSorted([B | Rest]).
+
+removeAt(X, [Head | Rest], Head, Rest):-
+    X = 1.
+removeAt(X, [Head | Rest], Elem, [Head | NewRest]):-
+    X > 1,
+    X1 is X - 1,
+    removeAt(X1, Rest, Elem, NewRest).
+
+
+moveXElement(X, List, [Head | RestList]):-
+    removeAt(X, List, Head, RestList).
+
+my_forloop(Low, High, X):-
+    Low =< High, 
+    X is Low.
+my_forloop(Low, High, X):-
+    Low < High,
+    NewLow is Low + 1,
+    my_forloop(NewLow, High, X).
+    
+move([], []).
+move([X], [X]).
+move(List, NewList):-
+    list_length(List, OurLength),
+    my_forloop(2, OurLength, X),
+    moveXElement(X, List, NewList).
+
+canISort(0, List):-
+    isSorted(List).
+canISort(N, List):-
+    N > 0,
+    N1 is N - 1,
+    move(List, NewList),
+    canISort(N1, NewList).
+
+booksort(L, M):-
+    list_length(L, OurLength),
+    my_forloop(0, OurLength, N),
+    canISort(N, L),
+    !,
+    M is N.   
